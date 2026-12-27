@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:900px;margin:auto;padding:16px}h1{color:#c2185b}
+input,select,button{font:inherit;padding:8px;margin:3px}main{display:flex;gap:16px;flex-wrap:wrap}#chat{flex:2;min-width:280px}aside{flex:1;min-width:220px;border-left:4px solid #c2185b;padding-left:12px}
+p{white-space:pre-wrap}.tool{font-size:13px;opacity:.65}.me{text-align:right}</style>
+<h1>Twiggy Genie</h1>
+<div id=login><input id=email type=email placeholder=Email><input id=password type=password placeholder="Password (8+)">
+<button onclick="go('login')">Log in</button><details><summary>New here? Fill this in, then sign up</summary>
+<input id=address placeholder=Address><select id=city><option>Bengaluru<option>Mumbai<option>Delhi<option>Hyderabad<option>Chennai<option>Pune</select>
+<select id=diet><option>veg<option>jain<option>eggetarian<option>nonveg</select><input id=allergens placeholder="Allergens, comma separated"><input id=budget type=number value=500 aria-label=Budget>
+<button onclick="go('signup')">Sign up</button></details></div>
+<main id=app hidden><section id=chat><div id=log></div><form onsubmit="send(event)"><input id=msg placeholder="Something spicy under ₹300" required><button>Send</button><button type=button onclick=voice()>Speak</button></form></section><aside><h2>Cart</h2><p id=cart>Empty</p></aside></main>
+<script>
+let token;const $=i=>document.getElementById(i)
+const say=(t,c)=>{const p=document.createElement('p');p.textContent=t;p.className=c||'';$('log').append(p);p.scrollIntoView()}
+const api=(u,b)=>fetch(u,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b&&JSON.stringify(b)})
+async function go(k){const r=await api('/api/'+k,{email:$('email').value,password:$('password').value,profile:{address:$('address').value,city:$('city').value,diet:$('diet').value,allergens:$('allergens').value.split(',').filter(x=>x.trim()),budget:+$('budget').value}}),j=await r.json()
+if(!r.ok)return alert(j.error||'Check your details');token=j.token;$('login').hidden=true;$('app').hidden=false;cart()}
+async function sse(r,f){const rd=r.body.pipeThrough(new TextDecoderStream()).getReader();let buf='';for(;;){const{value,done}=await rd.read();if(done)return;buf+=value;const parts=buf.split('\n\n');buf=parts.pop();parts.forEach(x=>f(JSON.parse(x.slice(6))))}}
+async function cart(){const c=await(await api('/api/cart')).json();$('cart').textContent=c.items.length?c.items.map(i=>`${i.quantity} × ${i.name}  ₹${i.price*i.quantity}`).join('\n')+`\n\nTotal ₹${c.total}, ${c.eta_minutes} min`+(c.over_budget?'\nAbove your budget':''):'Empty'}
+let spoken=false
+async function send(e){e&&e.preventDefault();const m=$('msg').value;$('msg').value='';say(m,'me')
+await sse(await api('/api/chat',{message:m}),async d=>{if(d.type=='tool'){say(d.name+' '+JSON.stringify(d.args),'tool');cart()}
+if(d.type=='reply'){say(d.text);if(spoken)speechSynthesis.speak(new SpeechSynthesisUtterance(d.text));spoken=false;cart()}
+if(d.type=='order')sse(await api(`/api/orders/${d.order_id}/events`),s=>say(`Order ${d.order_id}: ${s.status}`,'tool'))})}
+function voice(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S)return alert('Voice needs Chrome');const r=new S;r.lang='en-IN';r.onresult=e=>{$('msg').value=e.results[0][0].transcript;spoken=true;send()};r.start()}
+</script>

@@ -1,4 +1,5 @@
 # Architecture
+
 Browser -> FastAPI (`/api/chat`, SSE) -> Genie (LLM + MCP client) -> `/mcp` -> `core.py` -> SQLite + dataset.
 
 - **One rule book.** Diet, allergen, city, open and price rules live in `core.py`, so MCP, REST and the agent cannot disagree.

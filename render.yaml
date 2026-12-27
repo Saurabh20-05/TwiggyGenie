@@ -6,6 +6,6 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
-      - {key: LLM_API_KEY, sync: false}
-      - {key: LLM_BASE_URL, sync: false}
-      - {key: LLM_MODEL, sync: false}
+      - { key: LLM_API_KEY, sync: false }
+      - { key: LLM_BASE_URL, sync: false }
+      - { key: LLM_MODEL, sync: false }

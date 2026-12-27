@@ -179,6 +179,7 @@ async def chat(b: dict, a=Depends(auth)):
             async for event in agent.run(a[0], a[1], b["message"]):
                 yield f"data: {json.dumps(event)}\n\n"
         except Exception as e:
+            while isinstance(e, ExceptionGroup): e = e.exceptions[0]
             yield f"data: {json.dumps({'type': 'reply', 'text': f'Something went wrong: {type(e).__name__}. Try again.'})}\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream")
